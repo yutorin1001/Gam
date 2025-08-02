@@ -1,0 +1,360 @@
+;□□□タイトル：「SLIDE PUZZLE9 Vol.1」(Ver1.0)
+;□□□更新日(2025/7/31)
+;□□□制作：(c)nayaらぼ
+
+	@title "SLIDE PUZZLE9 Vol.1"
+
+;ゲーム画面初期化
+	@screen 480, 480, 0
+	@font 2, 16, 0
+	@color 0, 0, 0
+
+	@cls 0, 0, 0
+
+;ゲーム画像ロード
+	@pload "title.png", 0
+	@pload "spc.png", 2
+	@pload "sqr.png", 3
+;サウンドファイル名
+	@str %30, =, "se1.wav"
+	@str %31, =, "se2.wav"
+	@str %32, =, "se3.wav"
+;イラストファイル名
+	@str %40, =, "img1.png"
+	@str %41, =, "img1.png"
+	@str %42, =, "img1.png"
+	@str %43, =, "img1.png"
+
+;%10：画像番号
+	@int %10, =, 0
+;%11：シャッフルする回数
+	@int %11, =, 100
+;%12：クリアカウント
+	@int %12, =, 0
+;%13：イメージファイル
+	@str %13, =, %40
+
+;タイトルBGM再生（コメントアウト）
+	;@bgm "bgm1.mp3"
+
+*title
+	@draw 0
+	@pos 0, 0
+	@pput 0, 0
+	@draw 1
+
+	@pause
+
+
+*main
+
+	@cload %13, 160, 160
+	@pload %13, 1
+
+	@sound %30
+	@str %50, =, "123456789"
+	@int %0, =, 0
+
+*shuffle
+	@gosub *get9pos
+	@gosub *rndchg
+	@int %0, +, 1
+	@if %0, <, %11, *shuffle
+
+;ゲームBGM再生（コメントアウト）
+	;@bgm "bgm2.mp3"
+
+*mainloop
+	@wait 5
+
+;カーソル位置
+	@int %8, mousex
+	@int %8, /, 160
+	@int %9, mousey
+	@int %9, /, 160
+	@int %20, =, %9
+	@int %20, *, 3
+	@int %20, +, %8
+
+	@int %7, stick, 0
+	@if %7, =, 0, *input_n
+
+	@sound %31
+	@gosub *get9pos
+	@gosub *clkchg
+
+	@ifs %50, =, "123456789", *clear
+
+*input_n
+	@int %0, =, 0
+	@int %1, =, 0
+	@int %2, =, 0
+
+	@draw 0
+	@cls 0, 0, 0
+*putloop
+
+	@pos %0, %1
+
+	@gosub *get9pos
+	@str %3, mid, %50, %2, 1
+	@if %2, !=, %90, *spc_skip1
+	@pput 2, 1
+	@goto *spc_skip2
+*spc_skip1
+	@int %3, -, 1
+	@cput %3, 0
+*spc_skip2
+	@int %2, +, 1
+	@int %0, +, 160
+	@if %0, <, 480, *putloop
+	@int %0, =, 0
+	@int %1, +, 160
+	@if %1, <, 480, *putloop
+
+	@pos 0, 0
+	@pput 3, 1
+
+	@draw 1
+
+	@goto *mainloop
+
+*clear
+	@sound %32
+
+*clear_loop
+
+	@wait 5
+
+	@int %7, stick
+
+	@draw 0
+	@cls 0, 0, 0
+	@pos 0, 0
+	@pput 1, 0
+	@draw 1
+
+	@if %7, =, 0, *clear_loop
+
+	@int %12, +, 1
+	@int %12, \, 4
+
+	@if %12, =, 0, *img1
+	@if %12, =, 1, *img2
+	@if %12, =, 2, *img3
+	@if %12, =, 3, *img4
+
+*img1
+	@str %13, =, %40
+	@goto *main
+*img2
+	@str %13, =, %41
+	@goto *main
+*img3
+	@str %13, =, %42
+	@goto *main
+*img4
+	@str %13, =, %43
+	@goto *main
+
+
+*get9pos
+	@int %90, =, 0
+*get9pos_loop
+	@str %91, mid, %50, %90, 1
+	@if %91, =, 9, *get9pos_quit
+	@int %90, +, 1
+	@if %90, <, 9, *get9pos_loop
+*get9pos_quit
+	@return
+
+
+*rndchg
+	@if %90, =, 0, *rndchg1
+	@if %90, =, 1, *rndchg2
+	@if %90, =, 2, *rndchg3
+	@if %90, =, 3, *rndchg4
+	@if %90, =, 4, *rndchg5
+	@if %90, =, 5, *rndchg6
+	@if %90, =, 6, *rndchg7
+	@if %90, =, 7, *rndchg8
+	@if %90, =, 8, *rndchg9
+
+*rndchg1
+	@int %90, rnd, 2
+	@if %90, =, 0, *chg0_1
+	@if %90, =, 1, *chg0_3
+*rndchg2
+	@int %90, rnd, 3
+	@if %90, =, 0, *chg0_1
+	@if %90, =, 1, *chg1_4
+	@if %90, =, 2, *chg1_2
+*rndchg3
+	@int %90, rnd, 2
+	@if %90, =, 0, *chg1_2
+	@if %90, =, 1, *chg2_5
+*rndchg4
+	@int %90, rnd, 3
+	@if %90, =, 0, *chg0_3
+	@if %90, =, 1, *chg3_4
+	@if %90, =, 2, *chg3_6
+*rndchg5
+	@int %90, rnd, 4
+	@if %90, =, 0, *chg3_4
+	@if %90, =, 1, *chg1_4
+	@if %90, =, 2, *chg4_5
+	@if %90, =, 3, *chg4_7
+*rndchg6
+	@int %90, rnd, 3
+	@if %90, =, 0, *chg4_5
+	@if %90, =, 1, *chg2_5
+	@if %90, =, 2, *chg5_8
+*rndchg7
+	@int %90, rnd, 2
+	@if %90, =, 0, *chg3_6
+	@if %90, =, 1, *chg6_7
+*rndchg8
+	@int %90, rnd, 3
+	@if %90, =, 0, *chg6_7
+	@if %90, =, 1, *chg4_7
+	@if %90, =, 2, *chg7_8
+*rndchg9
+	@int %90, rnd, 2
+	@if %90, =, 0, *chg7_8
+	@if %90, =, 1, *chg5_8
+
+*clkchg
+	@if %90, =, 0, *clkchg1
+	@if %90, =, 1, *clkchg2
+	@if %90, =, 2, *clkchg3
+	@if %90, =, 3, *clkchg4
+	@if %90, =, 4, *clkchg5
+	@if %90, =, 5, *clkchg6
+	@if %90, =, 6, *clkchg7
+	@if %90, =, 7, *clkchg8
+	@if %90, =, 8, *clkchg9
+
+*clkchg1
+	@if %7, =, 1, *chg0_1
+	@if %7, =, 2, *chg0_3
+	@if %20, =, 1, *chg0_1
+	@if %20, =, 3, *chg0_3
+	@return
+*clkchg2
+	@if %7, =, 4, *chg0_1
+	@if %7, =, 2, *chg1_4
+	@if %7, =, 1, *chg1_2
+	@if %20, =, 0, *chg0_1
+	@if %20, =, 4, *chg1_4
+	@if %20, =, 2, *chg1_2
+	@return
+*clkchg3
+	@if %7, =, 4, *chg1_2
+	@if %7, =, 2, *chg2_5
+	@if %20, =, 1, *chg1_2
+	@if %20, =, 5, *chg2_5
+	@return
+*clkchg4
+	@if %7, =, 8, *chg0_3
+	@if %7, =, 1, *chg3_4
+	@if %7, =, 2, *chg3_6
+	@if %20, =, 0, *chg0_3
+	@if %20, =, 4, *chg3_4
+	@if %20, =, 6, *chg3_6
+	@return
+*clkchg5
+	@if %7, =, 4, *chg3_4
+	@if %7, =, 8, *chg1_4
+	@if %7, =, 1, *chg4_5
+	@if %7, =, 2, *chg4_7
+	@if %20, =, 3, *chg3_4
+	@if %20, =, 1, *chg1_4
+	@if %20, =, 5, *chg4_5
+	@if %20, =, 7, *chg4_7
+	@return
+*clkchg6
+	@if %7, =, 4, *chg4_5
+	@if %7, =, 8, *chg2_5
+	@if %7, =, 2, *chg5_8
+	@if %20, =, 4, *chg4_5
+	@if %20, =, 2, *chg2_5
+	@if %20, =, 8, *chg5_8
+	@return
+*clkchg7
+	@if %7, =, 8, *chg3_6
+	@if %7, =, 1, *chg6_7
+	@if %20, =, 3, *chg3_6
+	@if %20, =, 7, *chg6_7
+	@return
+*clkchg8
+	@if %7, =, 4, *chg6_7
+	@if %7, =, 8, *chg4_7
+	@if %7, =, 1, *chg7_8
+	@if %20, =, 6, *chg6_7
+	@if %20, =, 4, *chg4_7
+	@if %20, =, 8, *chg7_8
+	@return
+*clkchg9
+	@if %7, =, 4, *chg7_8
+	@if %7, =, 8, *chg5_8
+	@if %20, =, 7, *chg7_8
+	@if %20, =, 5, *chg5_8
+	@return
+
+*chg0_1
+	@int %91, =, 0
+	@int %92, =, 1
+	@goto *chg_quit
+*chg0_3
+	@int %91, =, 0
+	@int %92, =, 3
+	@goto *chg_quit
+*chg1_4
+	@int %91, =, 1
+	@int %92, =, 4
+	@goto *chg_quit
+*chg1_2
+	@int %91, =, 1
+	@int %92, =, 2
+	@goto *chg_quit
+*chg2_5
+	@int %91, =, 2
+	@int %92, =, 5
+	@goto *chg_quit
+*chg3_4
+	@int %91, =, 3
+	@int %92, =, 4
+	@goto *chg_quit
+*chg3_6
+	@int %91, =, 3
+	@int %92, =, 6
+	@goto *chg_quit
+*chg4_5
+	@int %91, =, 4
+	@int %92, =, 5
+	@goto *chg_quit
+*chg4_7
+	@int %91, =, 4
+	@int %92, =, 7
+	@goto *chg_quit
+*chg5_8
+	@int %91, =, 5
+	@int %92, =, 8
+	@goto *chg_quit
+*chg6_7
+	@int %91, =, 6
+	@int %92, =, 7
+	@goto *chg_quit
+*chg7_8
+	@int %91, =, 7
+	@int %92, =, 8
+	@goto *chg_quit
+
+*chg_quit
+
+	@str %93, mid, %50, %91, 1
+	@str %94, mid, %50, %92, 1
+	@str %50, write, %93, %92, 0
+	@str %50, write, %94, %91, 0
+
+	@return

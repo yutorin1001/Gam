@@ -1,0 +1,665 @@
+/*
+
+『Dish.js版ぷちゲースクリプト』
+
+Copyright (C) 2015-2025 naya
+
+*/
+	screen 0,463,463
+
+#include "hsp3dish.as"
+
+#cmpopt varname 1
+
+#module "space_cut_mod"
+
+#deffunc space_cut var prm, int mode
+	mref stt, 64
+
+	if (mode=1)||(mode=3) : check=instr(prm, 0, ";") : if (check != -1) : prm=strmid(prm, 0, check)
+	size=strlen(prm)
+
+	cut=0
+*space_check
+	check_a=peek(prm, cut) : check_b=peek(prm, cut+1)
+	if (check_a==0x09)||(check_a==0x20) : cut+=1 : goto *space_check
+	if (check_a==0x81)&&(check_b==0x40) : cut+=2 : goto *space_check
+	prm=strmid(prm, cut, size-cut) : if (prm=="") : stt=1 : else : stt=0
+	if (mode<2) : return
+	size=strlen(prm) : cut=size-1 : if(cut<0) : return
+
+*space_check2
+	check_a=peek(prm, cut) : if((cut-1)>=0) : check_b=peek(prm, cut-1) : else : check_b=0
+	if (check_a==0x09)||(check_a==0x20) : cut-=1 : goto *space_check2
+	if (check_b==0x81)&&(check_a==0x40) : cut-=2 : goto *space_check2
+	prm=strmid(prm, 0, size-((size-1)-cut))
+	if (prm=="") : stt=1 : else : stt=0
+
+	return
+#global
+
+fontSerif = "ＭＳ Ｐ明朝"
+fontSansSerif = "ＭＳ Ｐゴシック"
+fontMonospaced = "ＭＳ ゴシック"
+
+onexit *quit
+title "ぷちゲースクリプト"
+
+exist "start.txt"
+if (strsize>=0) { 
+	sfsize=stat
+	notesel buf
+	noteload "start.txt"
+	nmax=notemax
+	noteadd "", nmax, 0
+} else { 
+	err_code=1 : goto *error_end
+}
+
+lct=0
+lmax = notemax
+
+sdim prm, 260, lmax, 8
+dim prm_type, lmax, 8
+dim cnum, lmax
+dim prmsize, lmax
+
+vmax=100
+vlim=vmax-1
+sdim u_var, 256, vmax
+
+sdim dat, 256
+
+sdim bbuf, 64
+bmax=64
+
+dim nest_pos, 16 : nest_size=0
+
+cmax=44
+sdim cname, 64, cmax
+cname(00)="@int", "@str", "@draw", "@mes"
+cname(04)="@font", "@color", "@cls", "@pos"
+cname(08)="@pic", "@wait", "@if", "@ifs"
+cname(12)="@goto", "@gosub", "@return", "@end"
+cname(16)="@bgm", "@sound", "@save", "@load"
+cname(20)="@pause", "@input", "@screen", "@title"
+cname(24)="@sel", "@selmode", "@cload", "@cput"
+cname(28)="@bload", "@peek", "@poke", "@pload"
+cname(32)="@pput", "@getstr", "@setstr", "@alloc"
+cname(36)="@gettext", "@settext", "@wbeep", "@setmml"
+cname(40)="@addmml", "@playmml", "@vsave", "@vload"
+
+sdim label_name, 64, 1024
+dim label_pos, 1024
+label_size = 0
+
+repeat lmax
+	noteget lbuf, cnt : space_cut lbuf, 3
+	if (peek(lbuf,0)=='*') { 
+		label_name(label_size)=lbuf
+		label_pos(label_size)=cnt
+		label_size++
+	}
+loop
+
+lct=0
+gosub *compile
+
+px=0 : py=0
+wsx=320 : wsy=240
+col_r=0 : col_g=0 : col_b=0
+cls_r=255 : cls_g=255 : cls_b=255
+
+csx=32 : csy=32
+cbsx=0 : cbsy=0
+cmax=0
+
+bgm=0
+pgs_stat=0
+
+font fontSansSerif, 16, 0
+fntsize=16
+
+randomize
+
+lct=0
+
+repeat
+	if (cnum(lct)!=-1){
+		on cnum(lct) gosub *pgs_int, *pgs_str, *pgs_draw, *pgs_mes, *pgs_font, *pgs_color, *pgs_cls, *pgs_pos, *pgs_pic, *pgs_wait, *pgs_if, *pgs_ifs, *pgs_goto, *pgs_gosub, *pgs_return, *pgs_end, *pgs_bgm, *pgs_sound, *pgs_save, *pgs_load, *pgs_pause, *pgs_nop, *pgs_nop, *pgs_title, *pgs_nop, *pgs_nop, *pgs_cload, *pgs_cput, *pgs_nop, *pgs_nop, *pgs_nop, *pgs_pload, *pgs_pput, *pgs_nop, *pgs_nop, *pgs_nop, *pgs_nop, *pgs_nop, *pgs_nop, *pgs_nop, *pgs_nop, *pgs_nop, *pgs_save, *pgs_load
+	}
+	lct++
+	if (lct>=lmax) : break
+loop
+	if (bgm==1) : mmstop
+	end
+
+*pgs_nop
+	return
+
+*pgs_int
+	if (prm_type(lct, 0)==2) {
+
+		if (prm_type(lct, 0)==2) : vnum=0+prm(lct, 0) : a=0+u_var(vnum)
+		if (prm_type(lct, 2)==0)||(prm_type(lct, 2)==1) : b=0+prm(lct, 2)
+		if (prm_type(lct, 2)==2) : b=0+u_var(0+prm(lct, 2))
+		if (prm_type(lct, 3)==0)||(prm_type(lct, 3)==1) : c=0+prm(lct, 3)
+		if (prm_type(lct, 3)==2) : c=0+u_var(0+prm(lct, 3))
+		
+		prm(lct, 1)=getpath(prm(lct, 1), 16)
+
+		if (prm(lct, 1)=="=") : u_var(vnum)=str(b) : return
+		if (prm(lct, 1)=="+") : u_var(vnum)=str(a+b) : return
+		if (prm(lct, 1)=="-") : u_var(vnum)=str(a-b) : return
+		if (prm(lct, 1)=="*") : u_var(vnum)=str(a*b) : return
+		if (prm(lct, 1)=="/") : u_var(vnum)=str(a/b) : return
+		if (prm(lct, 1)=="\\")||(prm(lct, 1)=="mod") : u_var(vnum)=str(a\b) : return
+		if (prm(lct, 1)=="&")||(prm(lct, 1)=="and") : u_var(vnum)=str(a&b) : return
+		if (prm(lct, 1)=="|")||(prm(lct, 1)=="or") : u_var(vnum)=str(a|b) : return
+		if (prm(lct, 1)=="^")||(prm(lct, 1)=="xor") : u_var(vnum)=str(a^b) : return
+		if (prm(lct, 1)=="rnd") : u_var(vnum)=str(rnd(b)) : return
+		if (prm(lct, 1)=="stick") : stick key, b , 0 : u_var(vnum)=""+key : return
+		if (prm(lct, 1)=="key") : getkey kk, b : u_var(vnum)=""+kk : return
+		if (prm(lct, 1)=="mousex") : u_var(vnum)=""+mousex : return
+		if (prm(lct, 1)=="mousey") : u_var(vnum)=""+mousey : return
+		if (prm(lct, 1)=="ver") : u_var(vnum)="9005" : return
+
+		if (prm(lct, 1)=="year") : u_var(vnum)=""+gettime(0) : return
+		if (prm(lct, 1)=="month") : u_var(vnum)=""+gettime(1) : return
+		if (prm(lct, 1)=="week") : u_var(vnum)=""+gettime(2) : return
+		if (prm(lct, 1)=="day") : u_var(vnum)=""+gettime(3) : return
+		if (prm(lct, 1)=="hour") : u_var(vnum)=""+gettime(4) : return
+		if (prm(lct, 1)=="minute") : u_var(vnum)=""+gettime(5) : return
+		if (prm(lct, 1)=="second") : u_var(vnum)=""+gettime(6) : return
+	
+		if (prm(lct, 1)=="stat") : u_var(vnum)=""+pgs_stat : return
+
+		if (prm_type(lct, 2)==0)||(prm_type(lct, 2)==1) : b=""+prm(lct, 2)
+		if (prm_type(lct, 2)==2) : b=""+u_var(0+prm(lct, 2))
+
+		if (prm(lct, 1)=="len") : u_var(vnum)=str(strlen(b)) : return
+		if (prm(lct, 1)=="asc") : u_var(vnum)=str(peek(b, 0)) : return
+		if (prm(lct, 1)=="peek") : u_var(vnum)=str(peek(b, c)) : return
+	} else { 
+		err_code=4 : goto *error_end
+	}
+	return
+
+*pgs_str
+
+	if (prm_type(lct, 0)==2) {
+
+		if (prm_type(lct, 0)==2) : vnum=0+prm(lct, 0)
+
+		if (prm_type(lct, 2)==0)||(prm_type(lct, 2)==1) : b=""+prm(lct, 2)
+		if (prm_type(lct, 2)==2) : b=""+u_var(0+prm(lct, 2))
+
+		if (prm(lct, 1)=="=") : u_var(vnum)=b : return
+		if (prm(lct, 1)=="+") : u_var(vnum)=u_var(vnum)+b : return
+		
+		if (prm_type(lct, 3)==0)||(prm_type(lct, 3)==1) : c=0+prm(lct, 3)
+		if (prm_type(lct, 3)==2) : c=0+u_var(0+prm(lct, 3))
+		if (prm_type(lct, 4)==0)||(prm_type(lct, 4)==1) : d=0+prm(lct, 4)
+		if (prm_type(lct, 4)==2) : d=0+u_var(0+prm(lct, 4))
+		if (prm(lct, 1)=="mid") : u_var(vnum)=strmid(b, c, d) : return
+		if (prm(lct, 1)=="write") { 
+			if (d==0) : memcpy u_var(vnum), b, strlen(b), c, 0 : else : u_var(vnum)=strmid(u_var(vnum), 0, c)+b+strmid(u_var(vnum), c, strlen(u_var(vnum))-c) : return
+		}
+	} else { 
+		err_code=4 : goto *error_end
+	}
+	return
+	
+*pgs_draw
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : a=0+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : a=0+u_var(0+prm(lct, 0))
+	
+	if (a==0) : redraw 0 : else : redraw 1
+	return
+
+*pgs_mes
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : a=""+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : a=""+u_var(0+prm(lct, 0))
+
+	if (fontnum==0) : font fontSerif, fntsize, fontmode
+	if (fontnum==1) : font fontSansSerif, fntsize, fontmode
+	if (fontnum==2) : font fontMonospaced, fntsize, fontmode
+	gosub *mes_efs
+	py+=ginfo(15)
+	
+	return
+
+*mes_efs
+	if (efs==0) : color col_r, col_g, col_b : pos px, py : mes ""+a
+	if (efs==1) : goto *mes_efs1
+	if (efs==2) : goto *mes_efs2
+	return
+
+*mes_efs1
+	repeat 3
+		b=(cnt-1)
+		repeat 3
+			color 0, 0, 0 : pos px+(cnt-1), py+b
+			mes ""+a
+		loop
+	loop
+	color col_r, col_g, col_b : pos px, py
+	mes ""+a
+
+	return
+	
+*mes_efs2
+	color col_r/2, col_g/2, col_b/2 : pos px+(fntsize/16), py+(fntsize/16)
+	mes ""+a
+	color col_r, col_g, col_b : pos px, py
+	mes ""+a
+	return
+
+*pgs_font
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : a=0+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : a=0+u_var(0+prm(lct, 0))
+	if (prm_type(lct, 1)==0)||(prm_type(lct, 1)==1) : b=0+prm(lct, 1)
+	if (prm_type(lct, 1)==2) : b=0+u_var(0+prm(lct, 1))
+	if (prm_type(lct, 2)==0)||(prm_type(lct, 2)==1) : c=0+prm(lct, 2)
+	if (prm_type(lct, 2)==2) : c=0+u_var(0+prm(lct, 2))
+
+	fontnum=a
+	fntsize=b
+	efs=0
+	if (c&32) : efs=1
+	if (c&64) : efs=2
+	fontmode=c\32
+
+	return
+
+*pgs_color
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : col_r=0+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : col_r=0+u_var(0+prm(lct, 0))
+	if (prm_type(lct, 1)==0)||(prm_type(lct, 1)==1) : col_g=0+prm(lct, 1)
+	if (prm_type(lct, 1)==2) : col_g=0+u_var(0+prm(lct, 1))
+	if (prm_type(lct, 2)==0)||(prm_type(lct, 2)==1) : col_b=0+prm(lct, 2)
+	if (prm_type(lct, 2)==2) : col_b=0+u_var(0+prm(lct, 2))
+	color col_r, col_g, col_b
+	return
+
+*pgs_cls
+	if (prmsize(lct)>0) {
+		if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : cls_r=0+prm(lct, 0)
+		if (prm_type(lct, 0)==2) : cls_r=0+u_var(0+prm(lct, 0))
+		if (prm_type(lct, 1)==0)||(prm_type(lct, 1)==1) : cls_g=0+prm(lct, 1)
+		if (prm_type(lct, 1)==2) : cls_g=0+u_var(0+prm(lct, 1))
+		if (prm_type(lct, 2)==0)||(prm_type(lct, 2)==1) : cls_b=0+prm(lct, 2)
+		if (prm_type(lct, 2)==2) : cls_b=0+u_var(0+prm(lct, 2))
+	}
+	
+	setreq SYSREQ_CLSCOLOR, (cls_r<<16)+(cls_g<<8)+cls_b
+	px=0 : py=0
+	return
+
+*pgs_pos
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : px=0+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : px=0+u_var(0+prm(lct, 0))
+	if (prm_type(lct, 1)==0)||(prm_type(lct, 1)==1) : py=0+prm(lct, 1)
+	if (prm_type(lct, 1)==2) : py=0+u_var(0+prm(lct, 1))
+	return
+
+*pgs_pic
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : fn=""+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : fn=""+u_var(0+prm(lct, 0))
+
+	exist fn
+	if (strsize==-1) : err_code=5 : goto *error_end
+	celload ""+fn, 1, 0
+	celdiv 1, -1, -1
+
+	gmode 2
+	pos px, py : celput 1, 0, 1.0, 1.0, 0.0
+	gmode 0
+	return
+
+*pgs_wait
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : a=0+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : a=0+u_var(0+prm(lct, 0))
+	await a*10
+	return
+
+*pgs_if
+
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : a=0+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : a=0+u_var(0+prm(lct, 0))
+	if (prm_type(lct, 2)==0)||(prm_type(lct, 2)==1) : b=0+prm(lct, 2)
+	if (prm_type(lct, 2)==2) : b=0+u_var(0+prm(lct, 2))
+
+	r=0
+	if (prm(lct, 1)=="=")||(prm(lct, 1)=="==") : if (a==b) : r=1 : goto *if_jump
+	if (prm(lct, 1)=="!")||(prm(lct, 1)=="!=")||(prm(lct, 1)=="><")||(prm(lct, 1)=="<>") : if (a!=b) : r=1 : goto *if_jump
+	if (prm(lct, 1)=="<") : if (a<b) : r=1 : goto *if_jump
+	if (prm(lct, 1)=="<=")||(prm(lct, 1)=="=<") : if (a<=b) : r=1 : goto *if_jump
+	if (prm(lct, 1)==">") : if (a>b) : r=1 : goto *if_jump
+	if (prm(lct, 1)==">=")||(prm(lct, 1)=="=>") : if (a>=b) : r=1 : goto *if_jump
+	if (prm(lct, 1)=="&")||(prm(lct, 1)=="and") : if (a&b) : r=1 : goto *if_jump
+	if (prm(lct, 1)=="|")||(prm(lct, 1)=="or") : if (a|b) : r=1 : goto *if_jump
+	if (prm(lct, 1)=="^")||(prm(lct, 1)=="xor") : if (a^b) : r=1 : goto *if_jump
+*if_jump		
+	if (r==1) { 
+		lct=0+prm(lct, 3)
+	}
+	return
+
+*pgs_ifs
+	
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : a=""+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : a=""+u_var(0+prm(lct, 0))
+	if (prm_type(lct, 2)==0)||(prm_type(lct, 2)==1) : b=""+prm(lct, 2)
+	if (prm_type(lct, 2)==2) : b=""+u_var(0+prm(lct, 2))
+	r=0
+	if (prm(lct, 1)=="=")||(prm(lct, 1)=="==") : if (a==b) : r=1 : goto *ifs_jump
+	if (prm(lct, 1)=="!")||(prm(lct, 1)=="!=")||(prm(lct, 1)=="><")||(prm(lct, 1)=="<>") : if (a==b) : else : r=1 : goto *ifs_jump
+*ifs_jump			
+	if (r==1) { 
+		lct=0+prm(lct, 3)
+	}
+	return
+
+*pgs_goto
+	lct=0+prm(lct, 0)
+	return
+	
+*pgs_gosub
+	if (nest_size>16) : err_code=7 : goto *error_end
+	nest_pos(nest_size)=lct
+	nest_size++
+	lct=0+prm(lct, 0)
+	return
+	
+*pgs_return
+	nest_size--
+	if (nest_size<0) : err_code=8 : goto *error_end
+	lct=nest_pos(nest_size) : nest_p(nest_size)=0
+	return
+
+*pgs_end
+	lct=lmax
+	return
+
+*pgs_bgm
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : fn=""+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : fn=""+u_var(0+prm(lct, 0))
+	if (prm_type(lct, 0)==3) {
+		vnum_a=0+u_var(0+prm(lct, 0))
+		if (vnum_a>vlim) : err_code=3 : goto *error_end
+		fn=""+u_var(vnum_a)
+	}
+
+	if (fn=="") { 
+		mmstop : bgm=0
+	} else { 
+		exist fn
+		if (strsize!=-1) { 
+			if (bgm==1) : mmstop
+			mmload fn, 0, 1  : mmplay 0 : bgm=1
+			wait 1
+		} else{ 
+			err_code=9 : goto *error_end
+		}
+	}
+	return
+	
+*pgs_sound
+
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : fn=""+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : fn=""+u_var(0+prm(lct, 0))
+	if (fn=="") { 
+		mmstop 1 : bgm=0
+	} else {
+		exist fn
+		if (strsize==-1) : err_code=10 : goto *error_end
+		mmload fn, 1, 0 : mmplay 1
+	}
+	return
+
+*pgs_save
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : fn=""+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : fn=""+u_var(0+prm(lct, 0))
+	if (prm_type(lct, 1)==0)||(prm_type(lct, 1)==1) : b=0+prm(lct, 1)
+	if (prm_type(lct, 1)==2) : b=0+u_var(0+prm(lct, 1))
+
+	fn=getpath(fn, 1)
+	
+	if (b>vlim) : err_code=3 : goto *error_end
+	pgs_stat=0
+	
+	dat=""+u_var(b)
+	bsave "/pgs_save/"+fn, dat, 256
+	devcontrol "syncfs"
+	
+	return
+
+*pgs_load
+
+	if (prm_type(lct, 0)==2) {
+		vnum=0+prm(lct, 0)
+		if (prm_type(lct, 1)==0)||(prm_type(lct, 1)==1) : fn=""+prm(lct, 1)
+		if (prm_type(lct, 1)==2) : fn=""+u_var(0+prm(lct, 1))
+	
+		if (vnum>vlim) : err_code=3 : goto *error_end
+
+		fn=getpath(fn, 1)
+		exist "/pgs_save/"+fn
+		pgs_stat=strsize
+
+		if (pgs_stat>0) {
+			u_var(vnum)=""
+			bload "/pgs_save/"+fn, dat, 256
+			u_var(vnum)=dat
+		}
+	} else { 
+		err_code=4 : goto *error_end
+	}
+	return
+
+*pgs_pause
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : a=0+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : a=0+u_var(0+prm(lct, 0))
+	wait 10
+	repeat
+		stick key, 0, 0
+		if (prm(lct, 0)=="") { 
+			if (key&(16+32+256)) : break
+		} else { 
+			if (key&a) : break
+		}
+		await 20
+	loop
+	return
+	
+*pgs_title
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : title ""+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : title ""+u_var(0+prm(lct, 0))
+
+	return
+
+*pgs_cload
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : fn=""+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : fn=""+u_var(0+prm(lct, 0))
+	
+	if (prmsize(lct)>1) {
+		if (prm_type(lct, 1)==0)||(prm_type(lct, 0)==1) : a=0+prm(lct, 1)
+		if (prm_type(lct, 1)==2) : a=0+u_var(0+prm(lct, 1))
+		if (prm_type(lct, 2)==0)||(prm_type(lct, 1)==1) : b=0+prm(lct, 2)
+		if (prm_type(lct, 2)==2) : b=0+u_var(0+prm(lct, 2))
+	} else { 
+		a=0 : b=0
+	}
+	if (a!=0) : csx=a
+	if (b!=0) : csy=b
+
+	exist fn
+	if (strsize==-1) : err_code=5 : goto *error_end
+	celload ""+fn, 2, 0
+	celdiv 2, csx, csy
+
+	cbsx=ginfo(26) : cbsy=ginfo(27)
+	cmax=(cbsx/csx)*(cbsy/csy)
+
+	return
+
+*pgs_cput
+
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : a=0+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : a=0+u_var(0+prm(lct, 0))
+
+	a=a\cmax
+	gmode 2
+	pos px, py : celput 2, a, 1.0, 1.0, 0.0
+	color col_r, col_g, col_b
+	gmode 0
+	return
+
+*pgs_pload
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : fn=""+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : fn=""+u_var(0+prm(lct, 0))
+	if (prm_type(lct, 1)==0)||(prm_type(lct, 1)==1) : a=0+prm(lct, 1)
+	if (prm_type(lct, 1)==2) : a=0+u_var(0+prm(lct, 1))
+
+	a=a\8
+	exist fn
+	if (strsize==-1) : err_code=5 : goto *error_end
+	celload ""+fn, 3+a, 0
+	celdiv 3+a, -1, -1
+	return
+
+*pgs_pput
+	
+	if (prm_type(lct, 0)==0)||(prm_type(lct, 0)==1) : a=0+prm(lct, 0)
+	if (prm_type(lct, 0)==2) : a=0+u_var(0+prm(lct, 0))
+	if (prm_type(lct, 1)==0)||(prm_type(lct, 1)==1) : b=0+prm(lct, 1)
+	if (prm_type(lct, 1)==2) : b=0+u_var(0+prm(lct, 1))
+
+	a=a\8
+	if (b=0) : gmode 0
+	if (b=1) : gmode 2
+	if (b>=2) : gmode 4, , , 255-b : color 0, 0, 0
+	pos px, py
+	celput 3+a, 0, 1.0, 1.0, 0.0
+	color col_r, col_g, col_b
+	gmode 0
+	return
+
+*compile
+	repeat
+		noteget lbuf, lct : space_cut lbuf, 0
+	
+		pt=0
+		if (peek(lbuf, 0)=='@') { 
+			ss=instr(lbuf, pt, " ")
+			psize=0
+			if (ss==-1) { 
+				cmd=strmid(lbuf, 0, strlen(lbuf))
+				gosub *check_cmd
+			} else {
+				cmd=strmid(lbuf, 0, ss)
+				gosub *check_cmd
+				pt+=(ss+1)
+				repeat 8
+					ss=instr(lbuf, pt, ",")
+					if (ss==-1) { 
+						prm(lct, psize)=strmid(lbuf, pt, strlen(lbuf)-pt)
+						gosub *get_prm
+						psize++
+						break
+					} else {
+						prm(lct, psize)=strmid(lbuf, pt, ss)
+						gosub *get_prm
+					}
+					psize++
+					pt+=ss+1
+				loop
+			}
+			prmsize(lct)=psize
+		} else {
+			cnum(lct)=-1
+		}
+		lct++
+		if (lct>=lmax) : break
+	loop
+	return
+
+*check_cmd
+	cmd=getpath(cmd, 16)
+	repeat cmax
+		if (cname(cnt)==cmd) : cnum(lct)=cnt : break
+		if (cnt==(cmax-1)) : err_code=2 : goto *error_end
+	loop
+	return
+	
+*get_prm
+	space_cut prm(lct, psize), 2
+	prm_type(lct, psize)=0
+	if (peek(prm(lct, psize), 0)=='\"') : prm(lct, psize)=strmid(prm(lct, psize), 1 ,strlen(prm(lct, psize))-2) : prm_type(lct, psize)=1
+	if (peek(prm(lct, psize), 0)=='%') { 
+		if (peek(prm(lct, psize), 1)=='%') { 
+			err_code=17 : goto *error_end
+		} else {
+			prm(lct, psize)=strmid(prm(lct, psize), 1 ,strlen(prm(lct, psize))-1)
+			prm_type(lct, psize)=2
+		}
+		
+		if ((0+prm(lct, psize))>vlim) : err_code=3 : goto *error_end
+	}
+	if (cmd==cname(12))&&(psize==0) : gosub *check_label
+	if (cmd==cname(13))&&(psize==0) : gosub *check_label
+	if (cmd==cname(10))&&(psize==3) : gosub *check_label
+	if (cmd==cname(11))&&(psize==3) : gosub *check_label
+	if (cmd==cname(24))&&((psize==1)||(psize==3)||(psize==5)||(psize==7)) : gosub *check_label
+		
+	return
+
+*check_label
+	if (label_size==0) : err_code=6 : goto *error_end
+	if (prm(lct, psize)="") : return
+	if (peek(prm(lct, psize), 0)!='*') : prm(lct, psize)="*"+prm(lct, psize)
+	repeat label_size
+		if (label_name(cnt)==prm(lct, psize)) { 
+			prm(lct, psize)=""+label_pos(cnt)
+			prm_type(lct, psize)=3
+			break
+		}
+		if (cnt==(label_size-1)) : err_code=6 : goto *error_end
+	loop
+	return
+
+*quit
+	if (bgm==1) : mmstop
+	end
+	
+*error_end
+	dtitle="ScriptError in "+lct
+	if (err_code==1) : err_mes="\"start.txt\"がありません。"
+	if (err_code==2) : err_mes="存在しない命令です。"
+	if (err_code==3) : err_mes="制限を越えた変数番号が指定されました。"
+	if (err_code==4) : err_mes="有効な変数ではありません。"
+	if (err_code==5) : err_mes="画像ファイルが見つかりません。"
+	if (err_code==6) : err_mes="移動先のラベルが存在しません。"
+	if (err_code==7) : err_mes="ネスティングが制限を越えました。"
+	if (err_code==8) : err_mes="サブルーチンの戻り先が存在しません。"
+	if (err_code==9) : err_mes="BGMファイルが見つかりません。"
+	if (err_code==10) : err_mes="サウンドファイルが見つかりません。"
+	if (err_code==11) : err_mes="利用できないセーブファイル名が指定されました。"
+	if (err_code==12) : err_mes="バイナリファイルが見つかりません。"
+	if (err_code==13) : err_mes="範囲外のバイナリデータが参照されました。"
+	if (err_code==14) : err_mes="既に定義された変数名が指定されました。"
+	if (err_code==15) : err_mes="変数名の数が制限を超えました。"
+	if (err_code==16) : err_mes="未定義の変数名が参照されました。"
+	if (err_code==17) : err_mes="本バージョンでは変数の配列指定はできません。"
+
+	setreq SYSREQ_CLSCOLOR, 0xFFFFFF
+
+	font fontSerif, 12, 0
+	color 0, 0, 0 : pos 0, 0
+	redraw 0
+		mes dtitle
+		mes err_mes
+	redraw 1
+	end
+
